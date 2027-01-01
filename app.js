@@ -1,5 +1,5 @@
 /**
- * Family Bingo Caller Core Logic & UI Controller
+ * Christmas Family Bingo Caller Core Logic & UI Controller
  */
 (function (root) {
   const COLUMNS = [
@@ -122,6 +122,8 @@
 
   // DOM Elements
   const drawnCountEl = document.getElementById("drawn-count");
+  const musicToggleBtn = document.getElementById("music-toggle-btn");
+  const musicLabelEl = document.getElementById("music-label");
   const voiceModeSelect = document.getElementById("voice-mode-select");
   const sfxToggleBtn = document.getElementById("sfx-toggle-btn");
   const sfxIconEl = document.getElementById("sfx-icon");
@@ -248,7 +250,6 @@
     const nums = Array.from(verifySelected).sort((a, b) => a - b);
     const { results, allValid } = verifyCandidateNumbers(nums, state.history);
 
-    // Update mini-board buttons
     const btns = verifyMiniBoardEl.querySelectorAll(".verify-mini-btn");
     btns.forEach((btn) => {
       const n = Number(btn.dataset.number);
@@ -273,7 +274,7 @@
     });
 
     if (allValid) {
-      verifyVerdictEl.textContent = `全部 ${results.length} 個號碼都已開出！Bingo 有效！`;
+      verifyVerdictEl.textContent = `全部 ${results.length} 個號碼都已開出！Merry Christmas & Bingo！`;
       verifyVerdictEl.className = "verify-verdict valid";
       celebrateBtn.disabled = false;
     } else {
@@ -293,7 +294,7 @@
     voiceModeSelect.value = state.voiceMode;
 
     sfxToggleBtn.setAttribute("aria-pressed", String(state.sfxEnabled));
-    sfxIconEl.textContent = state.sfxEnabled ? "🔊" : "🔇";
+    sfxIconEl.textContent = state.sfxEnabled ? "🔔" : "🔇";
     sfxToggleBtn.querySelector(".btn-label").textContent = state.sfxEnabled ? "音效開" : "音效關";
 
     undoBtn.disabled = totalDrawn === 0;
@@ -301,18 +302,17 @@
     drawBtn.disabled = state.deck.length === 0;
 
     if (state.deck.length === 0) {
-      drawBtn.querySelector(".draw-btn-text").textContent = "75 個號碼已全部開出！";
+      drawBtn.querySelector(".draw-btn-text").textContent = "🎄 75 個號碼已全部開出！";
     } else {
-      drawBtn.querySelector(".draw-btn-text").textContent = "抽下一個號碼";
+      drawBtn.querySelector(".draw-btn-text").textContent = "🎁 抽下一個號碼";
     }
 
-    // Current Ball
     currentBallEl.className = "bingo-ball";
     if (latest === null) {
       currentBallEl.classList.add("ball-idle");
-      currentLetterEl.textContent = "BINGO";
+      currentLetterEl.textContent = "XMAS";
       currentNumberEl.textContent = "?";
-      statusMessageEl.textContent = "準備好就撳下面「抽下一個號碼」啦！";
+      statusMessageEl.textContent = "🎅 Merry Christmas！準備好就撳下面抽波啦！";
     } else {
       const letter = getBingoLetter(latest);
       currentBallEl.classList.add(`ball-${letter}`);
@@ -320,8 +320,8 @@
       currentNumberEl.textContent = String(latest);
       statusMessageEl.textContent =
         state.deck.length === 0
-          ? `最後一球：${letter} ${latest}（全部開完！）`
-          : `最新開出：${letter} ${latest}（仲餘 ${state.deck.length} 球）`;
+          ? `🎄 最後一球：${letter} ${latest}（全部開完！）`
+          : `🎄 最新開出：${letter} ${latest}（仲餘 ${state.deck.length} 球）`;
 
       if (animateBall) {
         void currentBallEl.offsetWidth;
@@ -329,7 +329,6 @@
       }
     }
 
-    // Recent 5 History (excluding current or showing last 5 including previous)
     const recentNumbers = state.history.slice(-6, -1).reverse();
     recentListEl.innerHTML = "";
     if (recentNumbers.length === 0) {
@@ -347,7 +346,6 @@
       });
     }
 
-    // Tracking Board Cells
     const cells = trackingBoardEl.querySelectorAll(".board-cell");
     cells.forEach((cell) => {
       const n = Number(cell.dataset.number);
@@ -416,7 +414,52 @@
     resetModal.hidden = true;
   }
 
-  // Confetti Celebration
+  // Gentle Falling Snowflakes
+  function startSnowfall() {
+    const canvas = document.getElementById("snow-canvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const resize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const flakes = Array.from({ length: 42 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: 2 + Math.random() * 3.5,
+      vy: 0.45 + Math.random() * 0.9,
+      vx: (Math.random() - 0.5) * 0.4,
+      alpha: 0.35 + Math.random() * 0.45,
+    }));
+
+    function tickSnow() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const f of flakes) {
+        f.x += f.vx;
+        f.y += f.vy;
+        if (f.y > canvas.height + 8) {
+          f.y = -8;
+          f.x = Math.random() * canvas.width;
+        }
+        if (f.x > canvas.width + 8) f.x = -8;
+        if (f.x < -8) f.x = canvas.width + 8;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        ctx.shadowColor = "rgba(180, 210, 235, 0.5)";
+        ctx.shadowBlur = 4;
+        ctx.fill();
+      }
+      requestAnimationFrame(tickSnow);
+    }
+    requestAnimationFrame(tickSnow);
+  }
+
+  // Christmas Confetti Celebration
   function launchConfetti() {
     const canvas = document.getElementById("confetti-canvas");
     if (!canvas) return;
@@ -424,8 +467,8 @@
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const colors = ["#E5484D", "#F59E0B", "#10B981", "#0EA5E9", "#EC4899", "#FDE047"];
-    const particles = Array.from({ length: 130 }, () => ({
+    const colors = ["#D92D3A", "#0E8A5D", "#F59E0B", "#FFFFFF", "#38BDF8", "#FDE047"];
+    const particles = Array.from({ length: 140 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * -canvas.height * 0.6,
       w: 8 + Math.random() * 8,
@@ -471,7 +514,25 @@
   verifyBtn.addEventListener("click", openVerifyModal);
   newGameBtn.addEventListener("click", openResetModal);
 
+  if (musicToggleBtn) {
+    musicToggleBtn.addEventListener("click", () => {
+      if (!root.BingoAudio) return;
+      if (root.BingoAudio.isMusicPlaying()) {
+        root.BingoAudio.stopMusic();
+        musicToggleBtn.setAttribute("aria-pressed", "false");
+        musicToggleBtn.classList.remove("music-on");
+        musicLabelEl.textContent = "聖誕歌關";
+      } else {
+        root.BingoAudio.startMusic(0);
+        musicToggleBtn.setAttribute("aria-pressed", "true");
+        musicToggleBtn.classList.add("music-on");
+        musicLabelEl.textContent = "聖誕歌開";
+      }
+    });
+  }
+
   voiceModeSelect.addEventListener("change", (e) => {
+    if (root.BingoAudio) root.BingoAudio.unlock();
     state.voiceMode = e.target.value;
     saveState();
   });
@@ -508,7 +569,7 @@
       root.BingoAudio.playCelebrateFanfare(state.sfxEnabled);
     }
     launchConfetti();
-    statusMessageEl.textContent = "🎊 恭喜中獎！Bingo 有效！";
+    statusMessageEl.textContent = "🎅 恭喜中獎！Merry Christmas & Bingo！";
   });
 
   resetCancelBtn.addEventListener("click", closeResetModal);
@@ -534,4 +595,5 @@
   buildTrackingBoard();
   buildVerifyMiniBoard();
   renderUI(false);
+  startSnowfall();
 })(typeof window !== "undefined" ? window : globalThis);
