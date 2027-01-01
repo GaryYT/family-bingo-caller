@@ -1,4 +1,4 @@
-const CACHE_NAME = "family-bingo-pwa-v4";
+const CACHE_NAME = "family-bingo-pwa-v5";
 const ASSETS = [
   "./",
   "./index.html",
