@@ -144,7 +144,24 @@
   function pickVoice(langPrefix) {
     const voices = cachedVoices.length ? cachedVoices : loadVoices();
     const lower = langPrefix.toLowerCase();
-    const exact = voices.find((v) => v.lang && v.lang.toLowerCase() === lower);
+
+    if (lower === "zh-hk") {
+      // Strictly match Cantonese (zh-HK / yue / Hong Kong / Sinji) — NEVER fall back to zh-CN / zh-TW Mandarin
+      const norm = (s) => (s || "").replace(/_/g, "-").toLowerCase();
+      return (
+        voices.find((v) => {
+          const l = norm(v.lang);
+          return l === "zh-hk" || l === "yue-hk" || l === "yue" || l === "zh-yue" || l.includes("-hk");
+        }) ||
+        voices.find((v) => {
+          const n = (v.name || "").toLowerCase();
+          return n.includes("sinji") || n.includes("sin-ji") || n.includes("cantonese") || n.includes("hong kong") || n.includes("廣東話") || n.includes("粵語");
+        }) ||
+        null
+      );
+    }
+
+    const exact = voices.find((v) => v.lang && v.lang.replace(/_/g, "-").toLowerCase() === lower);
     if (exact) return exact;
     const base = lower.split("-")[0];
     return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(base)) || null;
