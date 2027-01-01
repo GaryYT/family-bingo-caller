@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>家庭 Bingo 抽號機</title>
+  <meta name="description" content="專為 iPad mini 同屋企人玩紙本 Bingo 而設嘅 75 球抽號機，支援廣東話／英文語音報號、1-75 追蹤板同即時核對中獎號碼。" />
+
+  <!-- iPad / iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="家庭 Bingo" />
+  <meta name="theme-color" content="#FFFBF2" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+
+  <!-- Rounded, legible typography with instant system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">B</div>
+        <div class="brand-text">
+          <h1>家庭 Bingo 抽號機</h1>
+        </div>
+        <div class="progress-badge" id="progress-badge" aria-live="polite">
+          已開 <strong id="drawn-count">0</strong> / 75
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <div class="control-group" role="group" aria-label="語音設定">
+          <label for="voice-mode-select" class="sr-only">語音模式</label>
+          <select id="voice-mode-select" class="tool-select" title="選擇報號語言">
+            <option value="yue">🗣️ 廣東話報號</option>
+            <option value="en">🗣️ 英文報號</option>
+            <option value="both">🗣️ 雙語報號</option>
+            <option value="mute">🔇 語音靜音</option>
+          </select>
+        </div>
+
+        <button type="button" id="sfx-toggle-btn" class="tool-btn" aria-pressed="true" title="開關音效">
+          <span id="sfx-icon">🔊</span>
+          <span class="btn-label">音效開</span>
+        </button>
+
+        <button type="button" id="undo-btn" class="tool-btn" disabled title="復原上一個號碼">
+          <span>↩️</span>
+          <span class="btn-label">復原</span>
+        </button>
+
+        <button type="button" id="new-game-btn" class="tool-btn tool-btn-danger" title="重新開始新一局">
+          <span>🔄</span>
+          <span class="btn-label">新一局</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content: Left Caller Stage + Right 1-75 Tracking Board -->
+    <main class="main-layout">
+      <!-- Caller Stage -->
+      <section class="caller-stage" aria-label="抽號主舞台">
+        <div class="ball-showcase">
+          <div class="ball-pedestal" aria-hidden="true"></div>
+          <div id="current-ball" class="bingo-ball ball-idle" aria-live="assertive">
+            <div class="ball-gloss" aria-hidden="true"></div>
+            <div class="ball-inner">
+              <span id="current-letter" class="ball-letter">BINGO</span>
+              <span id="current-number" class="ball-number">?</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="status-message" class="status-message">準備好就撳下面「抽下一個號碼」啦！</p>
+
+        <!-- Recent History -->
+        <div class="recent-section" aria-label="最近開出號碼">
+          <span class="recent-title">最近開出</span>
+          <div id="recent-list" class="recent-list">
+            <span class="recent-empty">未有號碼</span>
+          </div>
+        </div>
+
+        <!-- Primary Controls -->
+        <div class="stage-actions">
+          <button type="button" id="draw-btn" class="btn-primary-draw">
+            <span class="draw-btn-text">抽下一個號碼</span>
+          </button>
+
+          <button type="button" id="verify-btn" class="btn-verify" disabled>
+            <span>🎉 有人 Bingo！核對號碼</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 1-75 Tracking Board -->
+      <section class="board-panel" aria-label="1 至 75 號碼追蹤板">
+        <div id="tracking-board" class="tracking-board">
+          <!-- Generated dynamically by app.js for B, I, N, G, O -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Winner Verification Modal -->
+  <div id="verify-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="verify-modal-title" hidden>
+    <div class="modal-card modal-verify">
+      <div class="modal-header">
+        <div>
+          <h2 id="verify-modal-title">核對 Bingo 卡號碼</h2>
+          <p class="modal-subtitle">點選下面號碼，或者直接輸入紙本卡上嘅號碼（用空格隔開）</p>
+        </div>
+        <button type="button" id="close-verify-btn" class="modal-close-btn" aria-label="關閉核對視窗">✕</button>
+      </div>
+
+      <div class="verify-input-row">
+        <input
+          type="text"
+          id="verify-text-input"
+          class="verify-text-input"
+          inputmode="numeric"
+          placeholder="例如：5 19 33 52 70"
+          aria-label="輸入要核對的號碼"
+        />
+        <button type="button" id="clear-verify-btn" class="tool-btn">清除</button>
+      </div>
+
+      <div id="verify-results" class="verify-results" aria-live="polite">
+        <span class="verify-placeholder">揀選或輸入號碼後，呢度會即時顯示已開／未開狀態</span>
+      </div>
+
+      <div id="verify-mini-board" class="verify-mini-board" aria-label="快速點選 1 至 75 號碼">
+        <!-- Generated dynamically by app.js -->
+      </div>
+
+      <div class="modal-footer verify-footer">
+        <div id="verify-verdict" class="verify-verdict"></div>
+        <div class="modal-footer-btns">
+          <button type="button" id="verify-cancel-btn" class="btn-secondary">繼續抽號</button>
+          <button type="button" id="celebrate-btn" class="btn-celebrate" disabled>🎊 確認中獎！慶祝</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Game Confirmation Modal -->
+  <div id="reset-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title" hidden>
+    <div class="modal-card modal-confirm">
+      <h2 id="reset-modal-title">確定要開新一局？</h2>
+      <p class="modal-subtitle">而家已經開咗 <strong id="reset-drawn-count">0</strong> 個號碼，開新一局會清空所有紀錄。</p>
+      <div class="modal-footer-btns">
+        <button type="button" id="reset-cancel-btn" class="btn-secondary">取消</button>
+        <button type="button" id="reset-confirm-btn" class="btn-danger-solid">確定開新一局</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
