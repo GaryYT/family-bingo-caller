@@ -1,0 +1,25 @@
+{
+  "name": "家庭 Bingo 抽號機",
+  "short_name": "家庭 Bingo",
+  "description": "專為 iPad mini 家庭聚會而設嘅 75 球 Bingo 抽號機，支援廣東話／英文語音報號與號碼核對。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFBF2",
+  "theme_color": "#FFFBF2",
+  "lang": "zh-HK",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
