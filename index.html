@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>家庭 Bingo 抽號機</title>
-  <meta name="description" content="專為 iPad mini 同屋企人玩紙本 Bingo 而設嘅 75 球抽號機，支援廣東話／英文語音報號、1-75 追蹤板同即時核對中獎號碼。" />
+  <title>🎄 聖誕家庭 Bingo 抽號機</title>
+  <meta name="description" content="專為 iPad mini 聖誕家庭聚會而設嘅 75 球 Bingo 抽號機，支援廣東話／英文語音報號、聖誕音樂盒、1-75 追蹤板同即時核對中獎號碼。" />
 
   <!-- iPad / iOS PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="家庭 Bingo" />
-  <meta name="theme-color" content="#FFFBF2" />
+  <meta name="apple-mobile-web-app-title" content="聖誕 Bingo" />
+  <meta name="theme-color" content="#FFF8F0" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
@@ -23,15 +23,32 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Festive Christmas String Lights -->
+  <div class="xmas-lights" aria-hidden="true">
+    <span class="light-bulb bulb-red"></span>
+    <span class="light-bulb bulb-gold"></span>
+    <span class="light-bulb bulb-green"></span>
+    <span class="light-bulb bulb-blue"></span>
+    <span class="light-bulb bulb-red"></span>
+    <span class="light-bulb bulb-gold"></span>
+    <span class="light-bulb bulb-green"></span>
+    <span class="light-bulb bulb-blue"></span>
+    <span class="light-bulb bulb-red"></span>
+    <span class="light-bulb bulb-gold"></span>
+    <span class="light-bulb bulb-green"></span>
+    <span class="light-bulb bulb-blue"></span>
+  </div>
 
   <div class="app-shell">
     <!-- Top Header Bar -->
     <header class="top-bar">
       <div class="brand-group">
-        <div class="brand-logo" aria-hidden="true">B</div>
+        <div class="brand-logo" aria-hidden="true">🎄</div>
         <div class="brand-text">
-          <h1>家庭 Bingo 抽號機</h1>
+          <h1>聖誕家庭 Bingo 抽號機</h1>
         </div>
         <div class="progress-badge" id="progress-badge" aria-live="polite">
           已開 <strong id="drawn-count">0</strong> / 75
@@ -39,6 +56,11 @@
       </div>
 
       <div class="toolbar-actions">
+        <button type="button" id="music-toggle-btn" class="tool-btn" aria-pressed="false" title="播聖誕歌">
+          <span id="music-icon">🎵</span>
+          <span class="btn-label" id="music-label">聖誕歌關</span>
+        </button>
+
         <div class="control-group" role="group" aria-label="語音設定">
           <label for="voice-mode-select" class="sr-only">語音模式</label>
           <select id="voice-mode-select" class="tool-select" title="選擇報號語言">
@@ -50,7 +72,7 @@
         </div>
 
         <button type="button" id="sfx-toggle-btn" class="tool-btn" aria-pressed="true" title="開關音效">
-          <span id="sfx-icon">🔊</span>
+          <span id="sfx-icon">🔔</span>
           <span class="btn-label">音效開</span>
         </button>
 
@@ -71,21 +93,23 @@
       <!-- Caller Stage -->
       <section class="caller-stage" aria-label="抽號主舞台">
         <div class="ball-showcase">
+          <div class="ornament-ring" aria-hidden="true"></div>
+          <div class="ornament-cap" aria-hidden="true"></div>
           <div class="ball-pedestal" aria-hidden="true"></div>
           <div id="current-ball" class="bingo-ball ball-idle" aria-live="assertive">
             <div class="ball-gloss" aria-hidden="true"></div>
             <div class="ball-inner">
-              <span id="current-letter" class="ball-letter">BINGO</span>
+              <span id="current-letter" class="ball-letter">XMAS</span>
               <span id="current-number" class="ball-number">?</span>
             </div>
           </div>
         </div>
 
-        <p id="status-message" class="status-message">準備好就撳下面「抽下一個號碼」啦！</p>
+        <p id="status-message" class="status-message">🎅 Merry Christmas！準備好就撳下面抽波啦！</p>
 
         <!-- Recent History -->
         <div class="recent-section" aria-label="最近開出號碼">
-          <span class="recent-title">最近開出</span>
+          <span class="recent-title">❄️ 最近開出</span>
           <div id="recent-list" class="recent-list">
             <span class="recent-empty">未有號碼</span>
           </div>
@@ -94,11 +118,11 @@
         <!-- Primary Controls -->
         <div class="stage-actions">
           <button type="button" id="draw-btn" class="btn-primary-draw">
-            <span class="draw-btn-text">抽下一個號碼</span>
+            <span class="draw-btn-text">🎁 抽下一個號碼</span>
           </button>
 
           <button type="button" id="verify-btn" class="btn-verify" disabled>
-            <span>🎉 有人 Bingo！核對號碼</span>
+            <span>🎄 有人 Bingo！核對號碼</span>
           </button>
         </div>
       </section>
@@ -117,7 +141,7 @@
     <div class="modal-card modal-verify">
       <div class="modal-header">
         <div>
-          <h2 id="verify-modal-title">核對 Bingo 卡號碼</h2>
+          <h2 id="verify-modal-title">🎄 核對聖誕 Bingo 卡號碼</h2>
           <p class="modal-subtitle">點選下面號碼，或者直接輸入紙本卡上嘅號碼（用空格隔開）</p>
         </div>
         <button type="button" id="close-verify-btn" class="modal-close-btn" aria-label="關閉核對視窗">✕</button>
@@ -147,7 +171,7 @@
         <div id="verify-verdict" class="verify-verdict"></div>
         <div class="modal-footer-btns">
           <button type="button" id="verify-cancel-btn" class="btn-secondary">繼續抽號</button>
-          <button type="button" id="celebrate-btn" class="btn-celebrate" disabled>🎊 確認中獎！慶祝</button>
+          <button type="button" id="celebrate-btn" class="btn-celebrate" disabled>🎅 確認中獎！慶祝</button>
         </div>
       </div>
     </div>
